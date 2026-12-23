@@ -349,12 +349,20 @@ func main() {
 	detector := newCrashLoopDetector()
 	pausedDet := newPausedDetector()
 	conn := &daemonConnTracker{}
+	disks := newDiskErrorDetector(diskErrorCounterGlob)
+	if found, _, _ := disks.check(time.Now()); !found {
+		log.Printf("No disk I/O error counters on this host; not reporting disk health")
+	}
 	runCheck := func() {
 		start := time.Now()
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		healthy, message := checkHealth(ctx, dockerClient, detector, pausedDet, conn)
 		reportStatus(httpClient, scheduleTrackerURL, system, jobName, frequency, healthy, message, int(time.Since(start).Seconds()))
+		// A separate job, so a day-long disk alert can't hide a container problem.
+		if found, healthy, message := disks.check(time.Now()); found {
+			reportStatus(httpClient, scheduleTrackerURL, system, jobName+"-disk", frequency, healthy, message, 0)
+		}
 		writeHeartbeat()
 		if conn.streak >= daemonConnLostPolls {
 			log.Printf("Docker daemon unreachable for %d consecutive checks; exiting so the container restarts and re-establishes the socket mount", conn.streak)

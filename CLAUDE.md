@@ -14,6 +14,8 @@ Go. Single binary, no CGO (`CGO_ENABLED=0`), suitable for a scratch/distroless i
 
 Push model: the binary polls Docker, then POSTs to `SCHEDULE_TRACKER_ENDPOINT` with a JSON payload containing `system`, `frequency`, and `status` (`"success"` or `"error"`). No inbound ports. No state persisted.
 
+Each poll also reads every disk's kernel I/O error counter (`/sys/block/*/device/ioerr_cnt`, needs no extra mounts or privileges) and reports it as a separate job, `<job_name>-disk`. A disk fails on 10 errors within 24 hours and recovers after 24 hours without a new one; the history is in memory, so a restart clears it. Hosts with no counters (SD cards) send no `-disk` report (#118).
+
 Containers without a configured healthcheck are ignored, except for the "Stuck paused" check (paused on 3 consecutive polls), which covers every container. An `unhealthy` status with `FailingStreak` 0 is not counted: Docker sets it on a paused container, and keeps it for one healthcheck interval after unpause, without any probe having failed (#117).
 
 ## Docker socket
@@ -62,7 +64,7 @@ This is a known, accepted limitation — a deadlock-without-exit failure mode is
 
 ## Tests
 
-`crashloop_test.go` and `paused_test.go` cover the crash-loop and stuck-paused detectors' state machines and the `FailingStreak` rule (`go test ./...`), run in CI via a `test` job. The rest of the binary is small and straightforward; coverage there is provided by CI build verification and production monitoring (stale-check via schedule_tracker).
+`crashloop_test.go`, `paused_test.go` and `disk_test.go` cover the crash-loop, stuck-paused and disk-error detectors' state machines and the `FailingStreak` rule (`go test ./...`), run in CI via a `test` job. The rest of the binary is small and straightforward; coverage there is provided by CI build verification and production monitoring (stale-check via schedule_tracker).
 
 ## Architectural reviews
 
