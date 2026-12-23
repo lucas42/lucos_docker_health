@@ -1,4 +1,4 @@
-FROM golang:1.27 AS builder
+FROM golang:1.27.5 AS builder
 
 WORKDIR /go/src/lucos_docker_health
 
