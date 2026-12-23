@@ -103,7 +103,7 @@ func TestUnreadableDiskCounter(t *testing.T) {
 	}
 }
 
-func TestFailedDiskWhichDisappearsStaysFailed(t *testing.T) {
+func TestDisappearingDiskDoesNotRecoverEarly(t *testing.T) {
 	d, set := fakeSysBlock(t)
 	set("sda", "0x0")
 	set("sdb", "0x0")
@@ -115,6 +115,9 @@ func TestFailedDiskWhichDisappearsStaysFailed(t *testing.T) {
 	}
 	if _, healthy, message := d.check(time.Now()); healthy || !strings.Contains(message, "Disk sdb") {
 		t.Errorf("got healthy=%v message=%q", healthy, message)
+	}
+	if _, healthy, message := d.check(time.Now().Add(diskErrorWindow)); !healthy {
+		t.Errorf("expected recovery after a quiet window, got %q", message)
 	}
 }
 

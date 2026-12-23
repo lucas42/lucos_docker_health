@@ -101,7 +101,7 @@ func (d *diskErrorDetector) check(now time.Time) (found bool, healthy bool, mess
 		d.observe(disk, count, now)
 	}
 
-	// Iterates state rather than paths, so a failed disk which drops off the bus stays failed.
+	// Iterates state rather than paths, so a disk dropping off the bus doesn't clear its failure early.
 	disks := make([]string, 0, len(d.state))
 	for disk := range d.state {
 		disks = append(disks, disk)
