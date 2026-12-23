@@ -5,7 +5,7 @@ WORKDIR /go/src/lucos_docker_health
 COPY go.mod go.sum ./
 RUN go mod download
 
-COPY main.go .
+COPY *.go ./
 RUN CGO_ENABLED=0 go build -o lucos_docker_health .
 
 FROM gcr.io/distroless/static-debian12
